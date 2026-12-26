@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="Expense Tracker — a clean, responsive way to record income and expenses, track your balance, explore charts, and filter, edit, or export transactions."
+  />
+  <meta name="theme-color" id="theme_color_meta" content="#1a846c" />
+  <!-- Express switches this to "live" when MySQL is reachable. Static hosting keeps "demo". -->
+  <meta name="expense-api" content="demo" />
+  <title>Expense Tracker</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231a846c'/%3E%3Cpath d='M16 21h32M16 32h20M16 43h26' stroke='%23ffffff' stroke-width='6' stroke-linecap='square'/%3E%3C/svg%3E"
+  />
+  <link rel="preload" href="fonts/raleway-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/red-hat-text-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <script>
+    // Apply the saved/OS theme before first paint to avoid a light/dark flash.
+    (function () {
+      try {
+        var saved = localStorage.getItem("expenseTracker.theme");
+        var theme =
+          saved === "dark" || saved === "light"
+            ? saved
+            : window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+        document.documentElement.dataset.theme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="header">
+    <h1>Expense Tracker</h1>
+    <button
+      class="theme_toggle"
+      id="theme_toggle"
+      type="button"
+      aria-label="Switch to dark mode"
+      title="Switch to dark mode"
+    >
+      <svg class="icon_sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41" />
+      </svg>
+      <svg class="icon_moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+      </svg>
+    </button>
+  </header>
+
+  <main id="main-content" class="main" tabindex="-1">
+    <div class="container">
+      <div class="top_grid">
+        <div class="left_col">
+          <section class="top_card" id="balance_card" aria-labelledby="balance_label">
+            <div class="balance_head">
+              <p id="balance_label">Your Current Balance</p>
+              <label class="currency_picker">
+                <span class="sr-only">Preferred currency</span>
+                <select id="currency_select" aria-label="Preferred currency">
+                  <option value="$">$ USD</option>
+                  <option value="₹">₹ INR</option>
+                  <option value="€">€ EUR</option>
+                  <option value="£">£ GBP</option>
+                </select>
+              </label>
+            </div>
+            <h2 class="balance_amount" id="balance" aria-live="polite">$0.00</h2>
+          </section>
+
+          <section class="form-panel" aria-labelledby="form_title">
+            <h3 id="form_title">Add new transaction</h3>
+
+            <form id="transaction_form" novalidate>
+              <div class="form-group">
+                <label for="transaction_name">Name</label>
+                <div class="control">
+                  <input
+                    type="text"
+                    id="transaction_name"
+                    name="transaction_name"
+                    placeholder="Enter the transaction name"
+                    maxlength="80"
+                    autocomplete="off"
+                    required
+                    aria-describedby="name_error"
+                  />
+                  <p class="field_error" id="name_error" hidden></p>
+                </div>
+              </div>
+
+              <div class="form-group radio">
+                <span class="form_label" id="type_label">Type</span>
+                <div class="control">
+                  <div class="radio_group" role="radiogroup" aria-labelledby="type_label" aria-describedby="type_error">
+                    <label class="radio_option" for="income">
+                      <input type="radio" name="transaction_type" id="income" value="income" checked />
+                      <span>Income</span>
+                    </label>
+                    <label class="radio_option" for="expense">
+                      <input type="radio" name="transaction_type" id="expense" value="expense" />
+                      <span>Expense</span>
+                    </label>
+                  </div>
+                  <p class="field_error" id="type_error" hidden></p>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="transaction_category">Category</label>
+                <div class="control">
+                  <div class="select_control">
+                    <select id="transaction_category" name="transaction_category" aria-describedby="category_error">
+                      <option value="food">Food</option>
+                      <option value="transport">Transport</option>
+                      <option value="shopping">Shopping</option>
+                      <option value="bills">Bills</option>
+                      <option value="leisure">Leisure</option>
+                      <option value="salary" selected>Salary</option>
+                      <option value="other">Other</option>
+                    </select>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </div>
+                  <p class="field_error" id="category_error" hidden></p>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="transaction_amount">Amount</label>
+                <div class="control">
+                  <div class="amount_input">
+                    <span class="amount_symbol" id="form_currency_symbol" aria-hidden="true">$</span>
+                    <input
+                      type="number"
+                      id="transaction_amount"
+                      name="transaction_amount"
+                      placeholder="Enter the amount"
+                      min="0.01"
+                      max="99999999.99"
+                      step="0.01"
+                      inputmode="decimal"
+                      required
+                      aria-describedby="amount_error"
+                    />
+                  </div>
+                  <p class="field_error" id="amount_error" hidden></p>
+                </div>
+              </div>
+
+              <button class="btn btn-block" id="add_transaction" type="submit">
+                <span id="submit_label">Add Transaction</span>
+              </button>
+              <button class="btn btn-block btn-danger" id="cancel_edit" type="button" hidden>
+                Cancel Edit
+              </button>
+            </form>
+          </section>
+        </div>
+
+        <section class="charts-panel" aria-labelledby="charts_title">
+          <h3 id="charts_title">Insights</h3>
+
+          <div class="chart-block">
+            <h4>Income vs Expenses</h4>
+            <div class="compare_chart">
+              <div class="compare_row">
+                <div class="compare_head">
+                  <span>Income</span>
+                  <span class="compare_value" id="compare_income">$0.00</span>
+                </div>
+                <div class="compare_track" aria-hidden="true">
+                  <span class="compare_fill compare_fill_income" id="compare_income_bar"></span>
+                </div>
+              </div>
+              <div class="compare_row">
+                <div class="compare_head">
+                  <span>Expenses</span>
+                  <span class="compare_value" id="compare_expense">$0.00</span>
+                </div>
+                <div class="compare_track" aria-hidden="true">
+                  <span class="compare_fill compare_fill_expense" id="compare_expense_bar"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-block chart-block_divider">
+            <h4>Spending by Category</h4>
+            <div class="donut_layout">
+              <div class="donut is_empty" id="category_donut" role="img" aria-label="No expenses by category yet.">
+                <div class="donut_center" aria-hidden="true">
+                  <span>Spent</span>
+                  <strong id="donut_total">$0</strong>
+                </div>
+              </div>
+              <ul class="chart_legend" id="category_legend">
+                <li class="legend_empty">No expenses yet. Expense categories will appear here.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="transactions-panel" aria-labelledby="transactions_heading">
+        <div class="transactions-head">
+          <p class="second_heading" id="transactions_heading">Your Transactions:</p>
+          <span class="count_summary" id="count_summary">0 transactions</span>
+        </div>
+
+        <div class="toolbar">
+          <label class="search_box" for="search_input">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.2-3.2" />
+            </svg>
+            <span class="sr-only">Search transactions</span>
+            <input id="search_input" type="search" placeholder="Search transactions…" autocomplete="off" />
+            <button class="search_clear" id="search_clear" type="button" aria-label="Clear search" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </label>
+
+          <div class="select_control sort_control">
+            <label class="sr-only" for="sort_select">Sort transactions</label>
+            <select id="sort_select">
+              <option value="oldest">Oldest first</option>
+              <option value="newest">Newest first</option>
+              <option value="amount-desc">Highest amount</option>
+              <option value="amount-asc">Lowest amount</option>
+              <option value="name-asc">Name A–Z</option>
+            </select>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </div>
+
+          <button class="btn btn_export" id="export_csv" type="button" disabled title="Add a transaction to enable CSV export">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />
+            </svg>
+            <span>Export CSV</span>
+          </button>
+        </div>
+
+        <div class="filter_row" id="category_filters" role="group" aria-label="Filter by category" hidden></div>
+
+        <ul class="transactions" id="list_of_transactions" aria-labelledby="transactions_heading">
+          <li class="empty_transactions">Loading transactions…</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer_inner">
+      <p>Expense Tracker <span aria-hidden="true">·</span> Built with HTML, CSS &amp; JavaScript</p>
+      <div class="footer_actions">
+        <span id="sync_label">Connecting…</span>
+        <button type="button" class="footer_reset" id="reset_demo_btn" hidden>Reset demo data</button>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast_region" id="toast_region" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

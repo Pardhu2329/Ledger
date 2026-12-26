@@ -1,0 +1,18 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.setup-app-user.sql
+*.log
+.DS_Store
+Thumbs.db
+
+# Local secrets / credentials — never commit these
+.secrets*
+secrets*
+SECRETS*
+PASSWORDS*
+Passwords*
+passwords*
+*.pem
+*.key
